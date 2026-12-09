@@ -8,7 +8,7 @@ Evaluate Harvard-Eye-FM and other retinal foundation models on your own fundus p
 - One command runs linear probing and full fine-tuning for six models:
   Harvard-Eye-FM CLIP, Harvard-Eye-FM DINOv3, EVA02-CLIP, DINOv3, RETFound-DINOv3 and RETFound-MAE.
 - Everything runs on your machine in Docker or Apptainer offline.
-- You only share a few small result files.
+- You only share one small zip file with the results.
 
 
 ### Hardware requirements
@@ -21,6 +21,10 @@ Evaluate Harvard-Eye-FM and other retinal foundation models on your own fundus p
 ### Data preparation
 
 1. Put the images into one folder (png, jpeg and tiff are fine; sub-folders are fine).
+
+The results are matched image by image, so the file names are returned together with the predictions.
+Please de-identify the file names following HIPAA before running: no patient names, medical record numbers,
+dates or other identifiers in file or folder names (for example `0001.jpg`, `0002.jpg`).
 
 ```
 ├──images
@@ -95,20 +99,18 @@ Options:
 
 3. Share results
 
-Please send us these files from the output folder:
+Please send us the zip file that appears in the output folder:
 
 ```
 ├──output
-    ├──results.json
-    ├──log.txt
-    ├──predictions_lp.csv
-    ├──predictions_ft.csv
+    ├──harvard_eye_fm_results_<task>_<date>.zip
 ```
 
-- `results.json` and `log.txt`: settings, training curves, metrics, time and GPU memory per model.
-- `predictions_*.csv`: one row per test image with its row number in `task.csv`, its label and the probabilities predicted by every model. We use them to compute further metrics.
+It holds `results.json` and `log.txt` (settings, training curves, metrics, time and GPU memory per model) and
+`predictions_*.csv` (one row per test image: its file name, its label and the probabilities predicted by every model).
+No images are included.
 
-No images and no file names are included.
+Add `--task-name dr_grading` to the command to name the task in the file.
 
 
 ### Models

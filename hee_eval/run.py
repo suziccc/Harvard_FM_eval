@@ -3,8 +3,8 @@
     python -m hee_eval.run --csv task.csv --image-root /data --weights /weights --out /out --mode both
 
 Writes <out>/results.json (settings and metrics), <out>/results.txt (the same numbers as a table) and
-<out>/predictions_lp.csv / predictions_ft.csv (per test image: CSV row number, label, metadata columns and the
-predicted probabilities of every model; no file names and no patient ids). <out>/cache holds features and predictions so that an
+<out>/predictions_lp.csv / predictions_ft.csv (per test image: CSV row number, file name as written in the CSV, label, metadata columns
+and the predicted probabilities of every model). <out>/cache holds features and predictions so that an
 interrupted run can be resumed; the cache stays on your side."""
 import argparse, glob, hashlib, json, os, platform, sys, time
 import numpy as np
@@ -213,16 +213,16 @@ def main(argv=None):
     with open(res_path + ".tmp", "w") as fh:
         json.dump(dict(meta=meta, results=results), fh, indent=1)
     os.replace(res_path + ".tmp", res_path)
-    # per-image predictions on the test images, for computing further metrics later: CSV row number (no file name),
+    # per-image predictions on the test images, for computing further metrics later: CSV row number, file name,
     # true label, the metadata columns of the input CSV, and the predicted probability of every class for every model
     import csv as _csv
     for mode in modes:
         rows_idx = all_probs[mode]["rows"]
         with open(os.path.join(a.out, f"predictions_{mode}.csv"), "w", newline="") as fh:
             w = _csv.writer(fh)
-            w.writerow(["row", "label"] + list(d["meta"]) + [f"{n}:p{c}" for n in names for c in range(K)])
+            w.writerow(["row", "path", "label"] + list(d["meta"]) + [f"{n}:p{c}" for n in names for c in range(K)])
             for j, i in enumerate(rows_idx):
-                w.writerow([int(i) + 2, int(d["y"][i])] + [d["meta"][c][i] for c in d["meta"]]
+                w.writerow([int(i) + 2, d["rel"][i], int(d["y"][i])] + [d["meta"][c][i] for c in d["meta"]]
                            + [f"{all_probs[mode]['prob'][n][j, c]:.6f}" for n in names for c in range(K)])
     lines = []
     diff_hdr = f"   difference vs {REFERENCE}" if REFERENCE in names else ""
@@ -249,7 +249,17 @@ def main(argv=None):
     with open(os.path.join(a.out, "results.txt"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
     log("\n" + "\n".join(lines))
-    log(f"done. Please send back results.json, log.txt and predictions_*.csv from {a.out}")
+    # one archive with everything to send back
+    import re, zipfile
+    tag = re.sub(r"[^A-Za-z0-9_.-]+", "_", a.task_name) if a.task_name else "task"
+    zname = f"harvard_eye_fm_results_{tag}_{time.strftime('%Y%m%d_%H%M')}.zip"
+    for old in glob.glob(os.path.join(a.out, f"harvard_eye_fm_results_{tag}_*.zip")):
+        os.remove(old)
+    log(f"done. Please send back {zname} from the output folder")
+    with zipfile.ZipFile(os.path.join(a.out, zname + ".tmp"), "w", zipfile.ZIP_DEFLATED) as z:
+        for f in ["results.json", "results.txt", "log.txt"] + [f"predictions_{m}.csv" for m in modes]:
+            z.write(os.path.join(a.out, f), f)
+    os.replace(os.path.join(a.out, zname + ".tmp"), os.path.join(a.out, zname))
 
 
 if __name__ == "__main__":

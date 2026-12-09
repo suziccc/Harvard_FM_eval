@@ -1,5 +1,5 @@
 # Harvard Eye external evaluation kit
-#   docker pull harrysuzc/harvard-eye-eval:1.0.3     (or: docker build -t harrysuzc/harvard-eye-eval:1.0.3 .)
+#   docker pull harrysuzc/harvard-eye-eval:1.0.4     (or: docker build -t harrysuzc/harvard-eye-eval:1.0.4 .)
 FROM pytorch/pytorch:2.9.1-cuda12.6-cudnn9-runtime
 
 WORKDIR /opt/harvard-eye-eval

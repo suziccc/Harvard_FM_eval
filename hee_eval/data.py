@@ -42,12 +42,12 @@ def read_csv(csv_path, image_root):
     for c in ("path", "label"):
         if c not in cols:
             raise InputError(f"the CSV needs a '{c}' column (found: {sorted(cols)})")
-    paths, labels, splits, patients = [], [], [], []
+    paths, labels, splits, patients, rel = [], [], [], [], []
     for i, r in enumerate(rows, start=2):
         p = r["path"].strip().replace("\\", "/")
         if not p:
             raise InputError(f"line {i}: the path is empty")
-        paths.append(p if os.path.isabs(p) else os.path.join(image_root, p))
+        paths.append(p if os.path.isabs(p) else os.path.join(image_root, p)); rel.append(p)
         if not r["label"].strip():
             raise InputError(f"line {i}: the label is empty")
         labels.append(r["label"].strip())
@@ -75,7 +75,7 @@ def read_csv(csv_path, image_root):
         y = [names.index(v) for v in labels]
     extra = [c for c in rows[0] if c and c not in ("path", "label", "split", "patient_id")]
     return dict(paths=np.array(paths), y=np.array(y, dtype=np.int64), class_names=names,
-                meta={c: [r[c].strip() for r in rows] for c in extra},
+                meta={c: [r[c].strip() for r in rows] for c in extra}, rel=rel,
                 split=np.array(splits) if splits else None,
                 patient=np.array(patients) if patients else None)
 
