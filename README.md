@@ -88,8 +88,8 @@ export HF_TOKEN=hf_...     # your token from "Model access"
 ./run.sh --csv /data/task.csv --images /data/images --weights /data/weights --out /data/output
 ```
 
-The first run downloads the container image (about 4 GB) and the model weights (about 10 GB), checks the installation, then runs everything.
-If a run stops, start the same command again; finished models are not repeated.
+One run does everything. Before the evaluation starts, it downloads the container image (about 4 GB) and the model weights (about 10 GB); this happens only once.
+If the run is interrupted, run the same command again: it skips the models that are already done.
 
 Options:
 
