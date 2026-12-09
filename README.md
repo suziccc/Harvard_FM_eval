@@ -7,8 +7,8 @@ Evaluate Harvard-Eye-FM and other retinal foundation models on your own fundus p
 
 - One command runs linear probing and full fine-tuning for six models:
   Harvard-Eye-FM CLIP, Harvard-Eye-FM DINOv3, EVA02-CLIP, DINOv3, RETFound-DINOv3 and RETFound-MAE.
-- Everything runs on your machine in Docker or Apptainer. Your images never leave it.
-- You only share two small files with summary metrics.
+- Everything runs on your machine in Docker or Apptainer offline.
+- You only share two small result files.
 
 
 ### Hardware requirements
