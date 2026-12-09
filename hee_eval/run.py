@@ -2,8 +2,9 @@
 
     python -m hee_eval.run --csv task.csv --image-root /data --weights /weights --out /out --mode both
 
-Writes <out>/results.json (aggregate metrics only: no file names, no patient ids, no per-image predictions)
-and <out>/results.txt (the same numbers as a table). <out>/cache holds features and predictions so that an
+Writes <out>/results.json (settings and metrics), <out>/results.txt (the same numbers as a table) and
+<out>/predictions_lp.csv / predictions_ft.csv (per test image: CSV row number, label, metadata columns and the
+predicted probabilities of every model; no file names and no patient ids). <out>/cache holds features and predictions so that an
 interrupted run can be resumed; the cache stays on your side."""
 import argparse, glob, hashlib, json, os, platform, sys, time
 import numpy as np
@@ -124,7 +125,7 @@ def main(argv=None):
         y_evals["lp"] = d["y"] if use_cv else d["y"][idx["test"]]
     if "ft" in modes:
         y_evals["ft"] = d["y"][idx["test"]]
-    results = {}
+    results, all_probs = {}, {}
     for mode in modes:
         probs, infos = {}, {}
         for n in names:
@@ -191,6 +192,7 @@ def main(argv=None):
         y_eval = y_evals[mode]
         boot = bootstrap(y_eval, probs, REFERENCE, a.n_boot, a.seed)
         results[mode] = {n: {**compute(y_eval, probs[n]), **boot[n], "info": infos[n]} for n in names}
+        all_probs[mode] = dict(prob=probs, rows=np.arange(len(d["y"])) if (use_cv and mode == "lp") else idx["test"])
 
     res_path = os.path.join(a.out, "results.json")
     if os.path.exists(res_path):
@@ -203,7 +205,7 @@ def main(argv=None):
             pass
     meta = dict(kit_version=__version__, code_hash=chash, task_name=a.task_name, csv_sha256=csv_sha, data=summary,
                 cross_validation=bool(use_cv), config=config, seed=a.seed, n_boot=a.n_boot, models=names, skipped_models=skipped,
-                class_names=d["class_names"], weights_sha256=weights_sha,
+                class_names=d["class_names"], metadata_columns=list(d["meta"]), weights_sha256=weights_sha,
                 reference_model=REFERENCE if REFERENCE in names else None,
                 environment=dict(python=platform.python_version(), torch=torch.__version__,
                                  timm=__import__("timm").__version__, sklearn=__import__("sklearn").__version__,
@@ -211,6 +213,17 @@ def main(argv=None):
     with open(res_path + ".tmp", "w") as fh:
         json.dump(dict(meta=meta, results=results), fh, indent=1)
     os.replace(res_path + ".tmp", res_path)
+    # per-image predictions on the test images, for computing further metrics later: CSV row number (no file name),
+    # true label, the metadata columns of the input CSV, and the predicted probability of every class for every model
+    import csv as _csv
+    for mode in modes:
+        rows_idx = all_probs[mode]["rows"]
+        with open(os.path.join(a.out, f"predictions_{mode}.csv"), "w", newline="") as fh:
+            w = _csv.writer(fh)
+            w.writerow(["row", "label"] + list(d["meta"]) + [f"{n}:p{c}" for n in names for c in range(K)])
+            for j, i in enumerate(rows_idx):
+                w.writerow([int(i) + 2, int(d["y"][i])] + [d["meta"][c][i] for c in d["meta"]]
+                           + [f"{all_probs[mode]['prob'][n][j, c]:.6f}" for n in names for c in range(K)])
     lines = []
     diff_hdr = f"   difference vs {REFERENCE}" if REFERENCE in names else ""
     for mode in modes:
@@ -236,7 +249,7 @@ def main(argv=None):
     with open(os.path.join(a.out, "results.txt"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
     log("\n" + "\n".join(lines))
-    log(f"done. Please send back results.json and log.txt from {a.out}")
+    log(f"done. Please send back results.json, log.txt and predictions_*.csv from {a.out}")
 
 
 if __name__ == "__main__":

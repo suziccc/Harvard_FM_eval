@@ -8,7 +8,7 @@ Evaluate Harvard-Eye-FM and other retinal foundation models on your own fundus p
 - One command runs linear probing and full fine-tuning for six models:
   Harvard-Eye-FM CLIP, Harvard-Eye-FM DINOv3, EVA02-CLIP, DINOv3, RETFound-DINOv3 and RETFound-MAE.
 - Everything runs on your machine in Docker or Apptainer offline.
-- You only share two small result files.
+- You only share a few small result files.
 
 
 ### Hardware requirements
@@ -41,6 +41,7 @@ path,label,split
 - `path`: the image file, relative to the image folder.
 - `label`: the class of the image, a number starting at 0 or a name such as `glaucoma`.
 - `split` (optional): `train`, `val` or `test`. Keep each patient in one split. If you leave this column out, the kit splits the images at random, so please provide it when patients have several images.
+- Other columns (optional): for example `age`, `sex`, `ethnicity`, `device`. They are copied into `predictions_*.csv` so that we can analyse subgroups. Please do not add names, record numbers or other identifiers.
 
 One `task.csv` is one task. For several tasks (for example DR grading and glaucoma), write one CSV per task and run each separately.
 
@@ -94,16 +95,20 @@ Options:
 
 3. Share results
 
-Please send us these two files from the output folder:
+Please send us these files from the output folder:
 
 ```
 ├──output
     ├──results.json
     ├──log.txt
+    ├──predictions_lp.csv
+    ├──predictions_ft.csv
 ```
 
-They hold the settings, the training curves and the final metrics (AUROC with confidence intervals, time and GPU memory per model).
-They contain no images, no file names and no per-image predictions. `results.txt` in the same folder is a readable summary for you.
+- `results.json` and `log.txt`: settings, training curves, metrics, time and GPU memory per model.
+- `predictions_*.csv`: one row per test image with its row number in `task.csv`, its label and the probabilities predicted by every model. We use them to compute further metrics.
+
+No images and no file names are included.
 
 
 ### Models

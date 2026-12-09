@@ -29,7 +29,8 @@ def load_rgb(path):
 
 
 def read_csv(csv_path, image_root):
-    """Columns: path, label, split (optional), patient_id (optional).
+    """Columns: path, label, split (optional), patient_id (optional). Any other column is kept as metadata and
+    written next to the per-image predictions (for subgroup analyses).
     path is relative to image_root (or absolute); label is an integer class starting at 0, or a class name
     (names are numbered in alphabetical order); split is train / val / test. Without a split column linear
     probing uses cross-validation and fine-tuning uses an automatic split (see auto_split)."""
@@ -72,7 +73,9 @@ def read_csv(csv_path, image_root):
     except ValueError:
         names = sorted(set(labels))
         y = [names.index(v) for v in labels]
+    extra = [c for c in rows[0] if c and c not in ("path", "label", "split", "patient_id")]
     return dict(paths=np.array(paths), y=np.array(y, dtype=np.int64), class_names=names,
+                meta={c: [r[c].strip() for r in rows] for c in extra},
                 split=np.array(splits) if splits else None,
                 patient=np.array(patients) if patients else None)
 

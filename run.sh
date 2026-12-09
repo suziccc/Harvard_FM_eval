@@ -6,7 +6,7 @@
 #           --engine docker|apptainer (default: Docker if it can be used, otherwise Apptainer)
 # It pulls the image (or builds it) if needed, downloads missing public weights, checks the installation, then runs.
 set -euo pipefail
-IMAGE=harrysuzc/harvard-eye-eval:1.0.2      # on Docker Hub; built locally from the Dockerfile if it cannot be pulled
+IMAGE=harrysuzc/harvard-eye-eval:1.0.3      # on Docker Hub; built locally from the Dockerfile if it cannot be pulled
 MODE=both; GPU=0; MODELS=all; CHECK=1; DOWNLOAD=1; CSV=; IMAGES=; WEIGHTS=; OUT=; ENGINE=auto
 EXTRA=()
 need_arg() { [ $# -ge 2 ] || { echo "missing value for $1"; sed -n 2,7p "$0"; exit 1; }; }
@@ -127,4 +127,4 @@ fi
 echo "== running the evaluation =="
 HF_TOKEN= run_container "$GPU" "$IMAGES":/data:ro "$CSV":/task.csv:ro "$WEIGHTS":/weights:ro "$OUT":/out -- \
   -m hee_eval.run --csv /task.csv --image-root /data --weights /weights --out /out --mode "$MODE" --models "$MODELS" ${EXTRA[@]+"${EXTRA[@]}"}
-echo "Finished. Please send back results.json and log.txt from $OUT"
+echo "Finished. Please send back results.json, log.txt and predictions_*.csv from $OUT"
