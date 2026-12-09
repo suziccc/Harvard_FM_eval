@@ -1,101 +1,116 @@
-# Harvard-Eye-FM evaluation
+## Harvard-Eye-FM evaluation
 
-Test Harvard-Eye-FM against other retinal foundation models on your own fundus photographs.
-One command runs linear probing and full fine-tuning for six models. Everything stays on your machine;
-you send back two small files with summary metrics.
+Evaluate Harvard-Eye-FM and other retinal foundation models on your own fundus photographs.
 
-| Model | Name in the kit |
-|---|---|
-| Harvard-Eye-FM CLIP | `harvard-eye-fm-clip` |
-| Harvard-Eye-FM DINOv3 | `harvard-eye-fm-dinov3` |
-| EVA02-CLIP | `eva02-clip-orig` |
-| DINOv3 | `dinov3-orig` |
-| RETFound-DINOv3 | `retfound-dinov3` |
-| RETFound-MAE | `retfound-mae-cfp` |
 
-## Quick start
+### Key features
+
+- One command runs linear probing and full fine-tuning for six models:
+  Harvard-Eye-FM CLIP, Harvard-Eye-FM DINOv3, EVA02-CLIP, DINOv3, RETFound-DINOv3 and RETFound-MAE.
+- Everything runs on your machine in Docker or Apptainer. Your images never leave it.
+- You only share two small files with summary metrics.
+
+
+### Hardware requirements
+
+- Linux with one NVIDIA GPU and about 20 GB of free disk space.
+- Fine-tuning used up to 18 GB of GPU memory in our tests. With less memory the kit adapts automatically and runs more slowly.
+- Time on one H100 for about 3,700 images: a few minutes for linear probing, about 4 hours for fine-tuning all six models.
+
+
+### Data preparation
+
+1. Put the images into one folder (png, jpeg and tiff are fine; sub-folders are fine).
+
+```
+├──images
+    ├──1.jpg
+    ├──2.jpg
+    ├──3.jpg
+```
+
+2. Write a `task.csv` file with one row per image.
+
+```
+path,label,split
+1.jpg,0,train
+2.jpg,2,val
+3.jpg,1,test
+```
+
+- `path`: the image file, relative to the image folder.
+- `label`: the class of the image, a number starting at 0 or a name such as `glaucoma`.
+- `split` (optional): `train`, `val` or `test`. Keep each patient in one split. If you leave this column out, the kit splits the images at random, so please provide it when patients have several images.
+
+One `task.csv` is one task. For several tasks (for example DR grading and glaucoma), write one CSV per task and run each separately.
+
+
+### Install Docker
+
+If Docker is not installed, please follow the [official instructions](https://docs.docker.com/engine/install/) and install the
+[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+
+On a shared server where you cannot use Docker, [Apptainer](https://apptainer.org/docs/admin/main/installation.html) also works. The kit chooses automatically.
+
+
+### Model access
+
+The Harvard-Eye-FM and EVA02-CLIP weights download automatically. RETFound and DINOv3 ask every user to accept their terms first:
+
+1. Create a free [Hugging Face](https://huggingface.co) account and log in.
+2. Open these three pages and click "Agree and access repository":
+   - https://huggingface.co/YukunZhou/RETFound_mae_natureCFP
+   - https://huggingface.co/YukunZhou/retfound_dinov3
+   - https://huggingface.co/timm/vit_large_patch16_dinov3.lvd1689m
+3. Create a token of type "Read" at https://huggingface.co/settings/tokens.
+
+
+### Run
+
+1. Download this repository
 
 ```
 git clone https://github.com/suziccc/Harvard_FM_eval.git
 cd Harvard_FM_eval
-export HF_TOKEN=hf_...          # see step 2
+```
+
+2. Run it
+
+Please substitute the paths with your own. `weights` and `output` are created if they do not exist.
+
+```
+export HF_TOKEN=hf_...     # your token from "Model access"
 ./run.sh --csv /data/task.csv --images /data/images --weights /data/weights --out /data/output
 ```
 
-Then send us `results.json` and `log.txt` from `/data/output`. The three steps below explain each part.
+The first run downloads the container image (about 4 GB) and the model weights (about 10 GB), checks the installation, then runs everything.
+If a run stops, start the same command again; finished models are not repeated.
 
-## Before you start
+Options:
 
-- Linux, one NVIDIA GPU, about 35 GB of free disk space.
-- [Docker](https://docs.docker.com/engine/install/) with the
-  [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
-  or [Apptainer](https://apptainer.org/docs/admin/main/installation.html) on servers where Docker is not allowed.
-  The kit picks whichever is available.
+- `--gpu 2`: use another GPU (default 0, the number shown by `nvidia-smi`).
+- `--mode lp` or `--mode ft`: linear probing only or fine-tuning only.
+- `--models harvard-eye-fm-clip,retfound-dinov3`: some models only. Names: `harvard-eye-fm-clip`, `harvard-eye-fm-dinov3`, `eva02-clip-orig`, `dinov3-orig`, `retfound-dinov3`, `retfound-mae-cfp`.
 
-For reference, on one H100 with about 3,700 images, linear probing took a few minutes and fine-tuning all six
-models about 4 hours, using up to 18 GB of GPU memory. Smaller GPUs work; the kit adapts and runs more slowly.
+3. Share results
 
-## Step 1. Describe your data in a CSV file
-
-Keep your images in one folder (PNG, JPEG or TIFF; sub-folders are fine) and list them in a CSV file:
+Please send us these two files from the output folder:
 
 ```
-path,label,split,patient_id
-1.jpg,0,train,P001
-2.jpg,2,val,P002
-sub/3.jpg,1,test,P003
+├──output
+    ├──results.json
+    ├──log.txt
 ```
 
-| Column | Required | Meaning |
-|---|---|---|
-| `path` | yes | image file, relative to the image folder |
-| `label` | yes | class of the image: a number starting at 0, or a name such as `glaucoma` |
-| `split` | no | `train`, `val` or `test`, with each patient in one split. Without it the kit splits the data itself |
-| `patient_id` | no | recommended; lets the kit keep each patient in one split |
+They hold the settings, the training curves and the final metrics (AUROC with confidence intervals, time and GPU memory per model).
+They contain no images, no file names and no per-image predictions. `results.txt` in the same folder is a readable summary for you.
 
-One CSV file is one task. If you have several tasks, for example DR grading and glaucoma detection,
-write one CSV for each and run them one after another with different `--out` folders.
 
-## Step 2. Get access to the public models
+### Models
 
-Harvard-Eye-FM and EVA02-CLIP download without an account. RETFound and DINOv3 ask each user to accept their terms:
+The Harvard-Eye-FM weights are at https://huggingface.co/harrinium/Harvard-Eye-FM.
 
-1. Log in to [Hugging Face](https://huggingface.co) (accounts are free).
-2. On each of these pages, click "Agree and access repository":
-   [RETFound-MAE](https://huggingface.co/YukunZhou/RETFound_mae_natureCFP),
-   [RETFound-DINOv3](https://huggingface.co/YukunZhou/retfound_dinov3),
-   [DINOv3](https://huggingface.co/timm/vit_large_patch16_dinov3.lvd1689m).
-3. Create a "Read" token on the [tokens page](https://huggingface.co/settings/tokens) and set it with
-   `export HF_TOKEN=hf_...`. If you forget, `run.sh` asks for it.
 
-A model you have no access to is skipped with a warning; the others still run.
+### Citation
 
-## Step 3. Run
-
-```
-./run.sh --csv /data/task.csv --images /data/images --weights /data/weights --out /data/output
-```
-
-| Argument | Meaning |
-|---|---|
-| `--csv` | the CSV file from step 1 |
-| `--images` | the image folder |
-| `--weights` | where model weights are stored (created and filled on the first run, about 10 GB) |
-| `--out` | where results are written |
-| `--gpu 2` | optional: GPU to use, as numbered by `nvidia-smi` (default 0) |
-| `--mode lp` / `--mode ft` | optional: linear probing only / fine-tuning only |
-| `--models a,b` | optional: only some models, by the names in the table at the top |
-
-The first run also downloads the container image (about 4 GB) and checks the installation.
-If a run is interrupted, start the same command again; finished models are not repeated.
-
-## What to send back
-
-`results.json` and `log.txt` from the output folder. They contain the settings, the training curves and the
-final metrics (AUROC with confidence intervals, time and GPU memory per model), and no images, file names
-or per-image predictions. `results.txt` next to them is a readable summary for you.
-
-## Weights and citation
-
-The Harvard-Eye-FM weights are on [Hugging Face](https://huggingface.co/harrinium/Harvard-Eye-FM).
-A citation will be added here.
+TBC

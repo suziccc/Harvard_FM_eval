@@ -131,8 +131,6 @@ def check(d, log=print):
             leak = (groups["train"] & groups["test"]) | (groups["train"] & groups["val"]) | (groups["val"] & groups["test"])
             if leak:
                 raise InputError(f"{len(leak)} patients appear in more than one split; split by patient")
-        else:
-            log("note: no patient_id column, so the patient-level split cannot be checked")
     else:
         summary["class_counts"] = {"all": np.bincount(d["y"], minlength=K).tolist()}
     # unreadable images, exact duplicate files

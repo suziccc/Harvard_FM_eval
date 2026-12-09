@@ -42,7 +42,7 @@ def log(*a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--csv", required=True, help="CSV with columns path,label[,split][,patient_id]")
+    ap.add_argument("--csv", required=True, help="CSV with columns path,label[,split]")
     ap.add_argument("--image-root", default=None, help="folder that the paths in the CSV are relative to (default: the CSV's folder)")
     ap.add_argument("--weights", required=True, help="folder with the model weight files")
     ap.add_argument("--out", required=True, help="output folder")
